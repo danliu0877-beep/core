@@ -203,3 +203,22 @@ test("a .yarnrc.yml change runs every test even when the npm lockfile change alo
   assert.equal(combined.mode, "FULL");
   assert.deepEqual([...combined.selectedTests].sort(), TESTS);
 });
+
+const DOCKERIGNORE_REASON = "Configuration file(s) changed; full validation required: .dockerignore";
+
+test("a change to only .dockerignore runs every test and reports exactly one configuration reason", async () => {
+  const plan = await planForChanges(jestProject(".dockerignore", "dist\n"), { ".dockerignore": "dist\ncoverage\n" });
+  assert.equal(plan.mode, "FULL");
+  assert.equal(plan.safety.fallbackRequired, true);
+  assert.deepEqual([...plan.selectedTests].sort(), TESTS);
+  assert.deepEqual(plan.skippedTests, []);
+  assert.deepEqual(plan.fallbackReasons, [DOCKERIGNORE_REASON]);
+});
+
+test("a root .dockerignore change does not suppress the separate nested-file fallback", async () => {
+  const nested = "packages/app/.dockerignore";
+  const files = { ...jestProject(".dockerignore", "dist\n"), [nested]: "before\n" };
+  const plan = await planForChanges(files, { ".dockerignore": "coverage\n", [nested]: "after\n" });
+  assert.equal(plan.mode, "FULL");
+  assert.deepEqual(plan.fallbackReasons, [DOCKERIGNORE_REASON, `Unknown changed file: ${nested}`]);
+});

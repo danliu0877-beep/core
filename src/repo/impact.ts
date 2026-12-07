@@ -1472,7 +1472,9 @@ export class ImpactAnalyzer {
         this.addAffectedTest(changedPath, test, graph, affectedTests, "FILE_REFERENCE", evidence);
       }
     }
-    const category = changedImpact.category;
+    // The root .dockerignore already triggers the global configuration fallback in git-diff.ts.
+    // Match the exact path so a rename's other side keeps its own classification.
+    const category = changedPath === ".dockerignore" ? "config" : changedImpact.category;
     // Compose parses these names as project configuration wherever they live. They may have a YAML
     // extension, but must not take the generic asset route and acquire a second unknown-file reason.
     if (category === "config" && isComposeConfigFile(changedPath)) {
